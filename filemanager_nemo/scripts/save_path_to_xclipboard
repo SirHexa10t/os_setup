@@ -1,0 +1,3 @@
+#!/bin/bash
+echo -n "$(realpath "$1")" | xclip -selection c \
+    && notify-send -i edit-copy -t 5000 'COPIED' "paste it using 'ctrl+v' (+shift on terminal)" || notify-send -u critical 'FAILED' "Did NOT successfully copy"

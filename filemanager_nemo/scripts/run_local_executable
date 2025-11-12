@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+
+# If we are not inside a terminal, relaunch inside one.
+if [[ -z "$IN_TERMINAL" ]]; then
+    export IN_TERMINAL=1
+    gnome-terminal -- bash -c "\"$0\" \"$1\"; exit"
+    exit
+fi
+
+clear
+clicked="$1"
+
+echo "Right-clicked item:"
+echo "  $clicked"
+echo
+
+# Directory containing the clicked item
+target_dir="$(dirname "$clicked")"
+
+echo "Scanning directory:"
+echo "  $target_dir"
+echo
+
+# Find executable files
+mapfile -t executables < <(find "$target_dir" -maxdepth 1 -type f -executable)
+
+count="${#executables[@]}"
+
+if [[ "$count" -ne 1 ]]; then
+    echo "ERROR: Expected exactly ONE executable in:"
+    echo "  $target_dir"
+    echo "Found $count executables:"
+    printf '  %s\n' "${executables[@]}"
+    echo
+    read -rp "Press Enter to exit..."
+    exit 1
+fi
+
+exe="${executables[0]}"
+
+echo "Found executable:"
+echo "  $exe"
+echo
+
+echo "Running executable with clicked item as argument…"
+echo
+"$exe" "$clicked"
+
+echo
+echo "Program finished."
+read -rp "Press Enter to close..."

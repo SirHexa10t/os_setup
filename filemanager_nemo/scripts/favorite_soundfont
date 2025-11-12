@@ -1,0 +1,17 @@
+#!/bin/bash
+prev_file='/soundfonts/favorite.sf2'
+fav_file="$(realpath "$1")"
+
+# if the soundfont is within the appropriate folder, use '.' to express it (that's where the favorite one is)
+sfs_real="$(realpath '/soundfonts')"
+[[ "$fav_file" == "$sfs_real"* ]] && fav_file="/soundfonts${fav_file#"$sfs_real"}"
+
+# if selected thing is a sf2 file, make it favorite by symlinking it
+[[ -f "$fav_file" && "${fav_file,,}" == *.sf2 ]] &&  {  rm "$prev_file"; ln -s "$fav_file" "$prev_file"; }
+
+# report
+# [ $? -eq 0 ] && succ_stat='successfully' || succ_stat='failed to'
+# echo "[$(date '+%F_%T')] $succ_stat set new favorite soundfont: '$fav_file'" >> ~/script_reports.log
+
+# report
+[ $? -eq 0 ] && notify-send -t 5000 'SUCCESS' "set favorite soundfont: '$fav_file'" || notify-send -u critical 'FAILED' "Didn't manage to set '$fav_file'"

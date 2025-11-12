@@ -1,0 +1,3 @@
+
+change the JetBrains script - it got too long and convoluted as a Bash script, (maybe) should just run on Python at this point.
+

@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "File of interest: $(date +%Y-%m-%d_%T) $(pwd)/$1" >> "$HOME/handle_later.txt" \
+    && notify-send -i edit-paste -t 5000 'DONE' "wrote into $HOME/handle_later.txt" || notify-send -u critical 'FAILED' "Didn't manage to write into $HOME/handle_later.txt"

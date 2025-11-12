@@ -1,0 +1,99 @@
+#!/bin/bash
+
+declare -A file_associations=(
+    # IntelliJ IDEA (General Development)
+    ["java"]="IntelliJ|idea"
+    ["kt"]="IntelliJ|idea"          # Kotlin
+    ["groovy"]="IntelliJ|idea"
+    ["scala"]="IntelliJ|idea"
+    ["xml"]="IntelliJ|idea"         # Maven/Gradle configuration files
+
+    # PyCharm (Python Development)
+    ["py"]="PyCharm"
+    ["ipynb"]="PyCharm"             # Jupyter Notebook
+    ["requirements.txt"]="PyCharm"  # Dependency file
+    ["pipfile"]="PyCharm"           # Pipenv file
+
+    # RustRover (Rust Development)
+    ["rs"]="RustRover"
+    ["toml"]="RustRover"            # Config files (e.g., Cargo.toml)
+    ["lock"]="RustRover"            # Cargo.lock or similar
+)
+
+declare -A package_listing=(  # command that lists user's applications
+    ['flatpak']='flatpak list'                  # Flatpak
+    ['dpkg']='dpkg -l'                          # APT (Debian)
+    ['snap']='snap list'                        # Snap (Ubuntu)
+    ['pacman']='pacman -Q'                      # Pacman (Arch)
+    ['yay']='yay -Q'                            # AUR (Arch)
+    ['dnf']='dnf list installed'                # DNF (Fedora)
+    ['zypper']='zypper se --installed-only'     # Zypper (OpenSUSE)
+    ['brew']='brew list --cask'                 # Homebrew
+    ['guix']='guix package --list-installed'    # GNU Guix
+    ['nix_usr']='nix profile list'              # Nix (user)
+    ['nix_sys']='nix store list'                # Nix (system)
+    ['nix_env']='nix-env -q'                    # Nix (env/shell)
+)
+
+declare -A package_running=(  # lists the command necessary to run a package (empty means that the package runs on its own)
+    ['flatpak']='--user run'        # Flatpak
+    ['dpkg']=''                     # APT (Debian)
+    ['snap']='run'                  # Snap (Ubuntu)
+    ['pacman']=''                   # Pacman (Arch)
+    ['yay']=''                      # AUR (Arch)
+    ['dnf']=''                      # DNF (Fedora)
+    ['zypper']=''                   # Zypper (OpenSUSE)
+    ['brew']=''                     # Homebrew
+    ['guix']='--container exec'     # GNU Guix
+    ['nix_usr']='run'               # Nix (user)
+    ['nix_sys']='run'               # Nix (system)
+    ['nix_env']='-i'                # Nix (env/shell)
+)
+
+function get_associated_app() {
+    local ext="${1##*.}"
+    echo "${file_associations[$ext]:-Unknown}"
+}
+
+rp="$(realpath "$1")"
+function is_filetype_within() { return find "$rp" -type f -name "$1" | grep -q .; }
+
+if [ -f "$rp" ]; then  # it's a file
+    associated_app=$(get_associated_app "$1")
+elif [ -d "$rp" ]; then
+    if is_filetype_within "*.py"; then associated_app='PyCharm'
+    elif is_filetype_within "*.rs"; then associated_app='RustRover'
+    elif is_filetype_within "*.java"; then associated_app='IntelliJ'
+    else associated_app='IntelliJ'
+    fi
+else
+    notify-send -u critical "Could not handle: '$1'"
+    exit 1
+fi
+
+
+# If you reached here, you know what your app is associated with
+
+# args: package listing command
+function is_installed() { command -v "$1" &>/dev/null && $@ | grep -Eqi "$associated_app"; }  # grep: q - true/false kind of reply, i - case insensitive, E - regex (allows doing "or")
+
+function package_name() { $@ | grep -Ei "$associated_app" | head -n 1; }  # get first result of found packages
+
+for manager in "${!package_listing}"; do
+    listing_args=($(echo "${package_listing[$manager]}" | xargs))
+    if is_installed ${listing_args[@]}; then  # is associated app findable through package listing (package is installed and )
+        package_name="$(package_name ${listing_args[@]})"
+        if [ -z "${package_running[$manager]}" ]; then  # a package-manager command is required
+            ${listing_args[0]} ${package_running{@} "$package_name" "$rp"  # first arg in listing is the package, the rest are package-running args, then the package, then the target dir
+        else    # you need to run the package directly
+            "$package_name" "$rp"
+        fi
+        exit (0)
+    fi
+done
+
+[ $? -ne 0 ] && notify-send -u critical "Could not handle: '$1'. Progress:
+associated it with: '$associated_app'
+but couldn't run it."
+
+
