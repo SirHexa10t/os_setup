@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+
+session_terminal() {
+    # If we are not inside a terminal, relaunch inside one.
+    if [[ -z "$IN_TERMINAL" ]]; then
+        export IN_TERMINAL=1
+        gnome-terminal -- bash -c "\"$0\" \"$1\"; exit"
+        exit
+    fi
+
+    clear
+}
+
+log() {
+    local title="$1"; shift
+    echo "== $title =="
+    for line in "$@"; do
+        echo "  $line"
+    done
+    echo
+}
+
+die() {
+    log "ERROR" "$1"
+    read -rp "Press Enter to exit..."
+    exit 1
+}
+
+
+# ------------------------------------------------------------
+# Process input path ($1)
+# ------------------------------------------------------------
+
+session_terminal "$1"
+
+log "Input:" "'$1'"
+
+# get input-dir, or input-file's dir
+target_dir="$(dirname "$1")"  # translates '' into '.', in case a dir was picked.
+
+log "Determined dir:" "'$target_dir'"
+
+
+# ------------------------------------------------------------
+# Detect clipboard tool
+# ------------------------------------------------------------
+
+
+clipboard_cmd=""
+clipboard_desc=""
+
+if command -v wl-paste >/dev/null 2>&1; then
+    clipboard_cmd="wl-paste"
+    clipboard_desc="Wayland clipboard (wl-paste)"
+elif command -v xclip >/dev/null 2>&1; then
+    clipboard_cmd="xclip -selection clipboard -o"
+    clipboard_desc="X11 clipboard (xclip)"
+elif command -v xsel >/dev/null 2>&1; then
+    clipboard_cmd="xsel --clipboard --output"
+    clipboard_desc="X11 clipboard (xsel)"
+else
+    die "No supported clipboard tool found (wl-paste, xclip, or xsel)."
+fi
+
+log "Clipboard detected" "$clipboard_desc"
+
+
+# ------------------------------------------------------------
+# Prepare output file
+# ------------------------------------------------------------
+
+outfile="${target_dir}/pasted_$(date +%Y_%m_%d)"
+
+# Create empty file safely
+touch "$outfile" 2>/dev/null || die "Could not create file: $outfile"
+
+# Verify file exists and writable
+[[ -w "$outfile" ]] || die "File created but not writable: $outfile"
+
+
+# ------------------------------------------------------------
+# Paste clipboard contents
+# ------------------------------------------------------------
+
+log "Pasting content" "Using clipboard tool: $clipboard_desc"
+
+# Clipboard paste into file
+${clipboard_cmd[@]} > "$outfile" || die "Failed to paste clipboard contents."
+
+log "Paste completed" "Clipboard contents saved to: $outfile"
+read -rp "Press Enter to close..."
+
+
