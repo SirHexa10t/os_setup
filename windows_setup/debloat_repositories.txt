@@ -1,0 +1,7 @@
+
+Debloat for W10
+https://github.com/Sycnex/Windows10Debloater
+
+Gaming-orientation and debloat for W11
+https://github.com/keiretrogaming/Project-Ronin
+

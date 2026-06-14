@@ -28,7 +28,7 @@ Pin important folders to Quick Access. Specifically:
         AppData ("C:\<user>\AppData")
         Documents ("C:\<user>\Documents")  <- should already be pinned, move it around it you want
         ProgramData ("C:\ProgramData")
-    
+
 
 Enable Developer Mode
     and modify some things on that page
@@ -55,10 +55,11 @@ If in a VM:
     disable everything in Windows Security (Virus & Thread protection)
     Change computer name; it's picked by some CheatEngines (just look for "name" in Start menu. You'll get "View your PC name" - go there and choose "Rename your PC". Name it anything, just not "DESKTOP-<random>")
 
-disable mouse acceleration 
+disable mouse acceleration
     How to do it: go to Mouse Properties (usually through "Additional mouse options" in other Mouse menus) > Pointer Options > uncheck "Enhance pointer precision", Apply
+    If relevant: cancel mouse acceleration on driver level (such as Logitech Gaming Software)
 
-set OS's DNS to 1.1.1.1 
+set OS's DNS to 1.1.1.1
     How to do it: Control Panel > Network and Internet > Network and Sharing Center > Change adapter settings > (right-click the appropriate adapter) properties > (IPv4) Properties > Edit bottom 2 entries to 1.1.1.1 and 1.0.0.1 respectively
 
 set appropriate screens to their higher refresh-rate (example: 240Hz) and HDR if applicable
@@ -76,8 +77,3 @@ If you need to get rid of the "Activate Windows" watermark, run in Admin cmd:   
 
 You can check if your computer (MB+CPU) is considered licensed by Microsoft by running:
     slmgr /dli
-
- 
-
-
-

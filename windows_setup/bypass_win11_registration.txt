@@ -1,0 +1,8 @@
+
+Don't provide internet access during installation
+
+When prompted to connect, lauch CMD (Shift+F10) and run:
+    OOBE\BYPASSNRO
+
+There will be a reboot, after which you'll get a new option: "I don't have internet".
+

@@ -1,0 +1,4 @@
+
+You can get almost-dark-theme even without registering / buying a serial key:
+    Settings > Accessibility > Contrast Themes > (choose any of the 4, I think "Aquatic" is best)
+
