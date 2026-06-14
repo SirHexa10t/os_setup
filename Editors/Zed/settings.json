@@ -1,0 +1,4 @@
+{
+  "base_keymap": "JetBrains",
+  "multi_cursor_modifier": "cmd_or_ctrl",  // requires ctrl+shift, not just ctrl
+}
