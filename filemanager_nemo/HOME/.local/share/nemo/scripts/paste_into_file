@@ -69,7 +69,7 @@ log "Clipboard detected" "$clipboard_desc"
 # Prepare output file
 # ------------------------------------------------------------
 
-outfile="${target_dir}/pasted_$(date +%Y_%m_%d)"
+outfile="${target_dir}/pasted_$(date +%Y_%m_%d_%H%M)"
 
 # Create empty file safely
 touch "$outfile" 2>/dev/null || die "Could not create file: $outfile"
@@ -87,7 +87,37 @@ log "Pasting content" "Using clipboard tool: $clipboard_desc"
 # Clipboard paste into file
 ${clipboard_cmd[@]} > "$outfile" || die "Failed to paste clipboard contents."
 
-log "Paste completed" "Clipboard contents saved to: $outfile"
-read -rp "Press Enter to close..."
+log "Paste completed" "Saved to: $outfile"
+
+
+# ------------------------------------------------------------
+# Let user decide if rename is desired
+# ------------------------------------------------------------
+
+echo
+read -rp "Enter new filename (or press Enter to keep current): " newname
+
+if [[ -n "$newname" ]]; then
+    # Remove leading/trailing spaces
+    newname="$(echo "$newname" | xargs)"
+
+    # Prevent empty or whitespace-only
+    if [[ -z "$newname" ]]; then
+        echo "Invalid name — keeping original."
+    else
+        newpath="$(dirname "$outfile")/$newname"
+
+        if mv -n -- "$outfile" "$newpath" 2>/dev/null; then
+            log "File renamed" "$newpath"
+            outfile="$newpath"
+        else
+            echo "Rename failed (file exists or invalid name). Keeping original."
+        fi
+    fi
+    
+    read -rp "Press Enter to close..."
+fi
+
+
 
 

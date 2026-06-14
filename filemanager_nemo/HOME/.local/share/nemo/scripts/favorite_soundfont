@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 prev_file='/soundfonts/favorite.sf2'
 fav_file="$(realpath "$1")"
 

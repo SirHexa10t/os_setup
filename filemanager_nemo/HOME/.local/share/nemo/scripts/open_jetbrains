@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 declare -A file_associations=(
     # IntelliJ IDEA (General Development)
@@ -95,5 +95,3 @@ done
 [ $? -ne 0 ] && notify-send -u critical "Could not handle: '$1'. Progress:
 associated it with: '$associated_app'
 but couldn't run it."
-
-
