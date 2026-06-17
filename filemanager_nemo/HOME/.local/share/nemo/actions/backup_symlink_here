@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+#
+# backup_symlink_here — turn a symlinked folder into a real local copy.
+#
+# Given a symlink L that points to a real directory T, copy T into L's own
+# directory under T's name, so the folder lives locally right where the link
+# used to point. The symlink is always preserved; if it already occupies T's
+# name, it is first renamed to "Link to <name>" to free that name for the copy.
+#
+# Launched from the Nemo action "Backup symlink here" with the selected path as
+# $1. Re-launches itself inside a terminal so the copy stays visible.
+
+session_terminal() {
+    # If we are not inside a terminal, relaunch inside one.
+    if [[ -z "$IN_TERMINAL" ]]; then
+        export IN_TERMINAL=1
+        gnome-terminal -- bash -c "\"$0\" \"$1\"; exit"
+        exit
+    fi
+
+    clear
+}
+
+log() {
+    # log "Title" "Line1" "Line2" ...
+    local title="$1"; shift
+    echo "== $title =="
+    for line in "$@"; do echo "  $line"; done
+    echo
+}
+
+die() {
+    log "ERROR" "$@"
+    read -rp "Press Enter to exit..."
+    exit 1
+}
+
+# --------------- Main ---------------
+
+session_terminal "$1"
+
+link="$1"
+log "Right-clicked item" "$link"
+
+# Validate: must be a symlink that resolves to an existing directory.
+[[ -n "$link" ]] || die "No item was passed."
+[[ -L "$link" ]] || die "Not a symlink:" "$link"
+[[ -d "$link" ]] || die "Symlink does not point to a folder (dangling, or points to a file):" "$link"
+
+target="$(readlink -f -- "$link")"   # canonical real directory
+[[ -d "$target" ]] || die "Could not resolve the symlink's target directory:" "$link"
+
+dir="$(dirname -- "$link")"
+linkname="$(basename -- "$link")"
+tname="$(basename -- "$target")"
+
+# Guard: refuse to copy a folder into itself (symlink living inside its target).
+if [[ "$dir" == "$target" || "$dir/" == "$target"/* ]]; then
+    die "The symlink lives inside its own target — copying would recurse:" \
+        "link dir: $dir" "target:   $target"
+fi
+
+dest="$dir/$tname"   # where the real copy will land
+
+log "Plan" \
+    "Symlink:    $link" \
+    "Target dir: $target" \
+    "Copy to:    $dest"
+
+# If the symlink's name collides with the target's name, move it aside first.
+relocate=""
+if [[ "$linkname" == "$tname" ]]; then
+    relocate="$dir/Link to $tname"
+    log "Name clash" \
+        "The symlink's name matches the target's name ('$tname')." \
+        "The symlink will be renamed to: $relocate"
+fi
+
+# Collision pre-checks: never overwrite anything. In the name-clash case the
+# destination IS the symlink itself, which gets moved aside (below) to free the
+# name — so there it's the relocation target that must be clear, not dest.
+if [[ -n "$relocate" ]]; then
+    [[ -e "$relocate" || -L "$relocate" ]] && die "Cannot rename the symlink — name already taken:" "$relocate"
+else
+    [[ -e "$dest" || -L "$dest" ]] && die "Destination already exists — refusing to overwrite:" "$dest"
+fi
+
+# Confirm before doing any real work.
+read -rp "Proceed? [y/N] " reply
+[[ "$reply" == [Yy]* ]] || die "Cancelled — nothing was changed."
+
+# Copy the target into a temp name in the destination dir (same filesystem,
+# so the final rename is instant). The slow, failure-prone step happens here,
+# before the symlink is touched.
+tmp="$dir/.backup_symlink_here.$$.$tname"
+[[ -e "$tmp" || -L "$tmp" ]] && die "Temp path unexpectedly exists:" "$tmp"
+
+log "Copying" "cp -a \"$target\" -> \"$tmp\"" "(this can take a while for large folders)"
+if ! cp -av -- "$target" "$tmp"; then
+    rm -rf -- "$tmp"
+    die "Copy failed — nothing was changed."
+fi
+echo
+
+# Move the symlink aside if needed — only now that the copy has succeeded.
+if [[ -n "$relocate" ]]; then
+    if ! mv -n -- "$link" "$relocate"; then
+        rm -rf -- "$tmp"
+        die "Could not rename the symlink — nothing was kept:" "$link -> $relocate"
+    fi
+fi
+
+# Put the copy in place under the target's name.
+if ! mv -n -- "$tmp" "$dest"; then
+    [[ -n "$relocate" ]] && mv -n -- "$relocate" "$link"   # roll the symlink back
+    rm -rf -- "$tmp"
+    die "Final move failed — rolled back to the starting state:" "wanted: $dest"
+fi
+
+if [[ -n "$relocate" ]]; then
+    log "Done" "Folder copied to:   $dest" "Symlink renamed to: $relocate"
+else
+    log "Done" "Folder copied to: $dest" "Symlink left as-is: $link"
+fi
+
+command -v notify-send >/dev/null 2>&1 \
+    && notify-send -i edit-copy -t 5000 "Backup symlink here" "Copied '$tname' into $dir"
+
+read -rp "Press Enter to close..."

@@ -1,3 +1,38 @@
 
 change the JetBrains script - it got too long and convoluted as a Bash script, (maybe) should just run on Python at this point.
 
+
+CTRL+SHIFT+C (or maybe even CTRL+C?) current folder window path
+
+[Nemo Action]
+Name=Copy Path
+Exec=bash -c "echo -n %F | xclip -selection clipboard"
+Icon-Name=edit-copy
+Selection=any
+Extensions=any;
+Accelerator=<Ctrl><Shift>C
+
+
+
+Open in editorer
+
+[Nemo Action]
+Name=Open in VS Code
+Exec=code %F
+Icon-Name=code
+Selection=none
+Extensions=any;
+Accelerator=<Ctrl><Shift>E
+
+
+
+run some specific command in location
+
+[Nemo Action]
+Name=Git Status
+Exec=gnome-terminal --working-directory=%F -- bash -c "git status; exec bash"
+Icon-Name=utilities-terminal
+Selection=none
+Extensions=any;
+Accelerator=<Ctrl><Shift>G
+

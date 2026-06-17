@@ -1,0 +1,6 @@
+#!/bin/sh
+# Nemo exec-condition helper for the "Backup symlink here" action.
+# Exits 0 only when $1 is a symlink that resolves to a directory, so the action
+# is offered only on symlinked folders. Lives in the actions folder because the
+# <...> form in the .nemo_action runs programs from there.
+[ -L "$1" ] && [ -d "$1" ]

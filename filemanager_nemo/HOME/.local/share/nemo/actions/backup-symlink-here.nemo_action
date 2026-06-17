@@ -1,0 +1,14 @@
+[Nemo Action]
+Name=Backup symlink here
+Comment=Copy the folder this symlink points to into the symlink's own directory
+Exec=<backup_symlink_here %F>
+Icon-Name=edit-copy
+Selection=s
+Extensions=any;
+Quote=double
+# Offer this only on a symlink that resolves to a directory. The <...> form runs
+# a helper from this same actions folder; %F is the selected path (quoted via
+# Quote=double so paths with spaces survive). If the item ever stops appearing,
+# delete the Conditions line below — the script's own guard still rejects
+# anything that isn't a symlinked folder.
+Conditions=exec <is_symlinked_dir %F>;
